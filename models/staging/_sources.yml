@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: metroeats_raw
+    description: >
+      Raw MetroEats export loaded from the course CSVs into BigQuery. The data
+      is deliberately imperfect (see Milestone 1 profiling): mixed casing,
+      two exact duplicate order lines, 62 lines with quantity = 99 and
+      order-level values (tip, payment, status) repeated on every line.
+    database: aly6600-509804
+    schema: final_project
+    tables:
+      - name: orders
+        identifier: fp_orders
+        description: One row per order line item; the denormalized workhorse table.
+      - name: customers
+        identifier: fp_customers
+        description: One row per customer, with address and loyalty tier.
+      - name: restaurants
+        identifier: fp_restaurants
+        description: One row per restaurant listing, with commission rate and active flag.
+      - name: menu_items
+        identifier: fp_meny_items
+        description: One row per menu item, with category and base price.
+      - name: drivers
+        identifier: fp_drivers
+        description: One row per delivery driver.

@@ -1,0 +1,206 @@
+version: 2
+
+# Annotated tests for the star schema. Descriptions explain why each test
+# matters for MetroEats, not just what it checks.
+
+models:
+  # ---------------------------------------------------------------- FACTS
+  - name: fct_order_lines
+    description: >
+      Primary fact table. Grain: one row per order line item (5,009 rows).
+      order_id and order_line_number are degenerate dimensions.
+    columns:
+      - name: order_line_key
+        description: >
+          Surrogate primary key of the fact. Unique and not null: if a line were
+          duplicated by a bad join (for example two current versions of the same
+          customer), every revenue total built on this table would be inflated
+          and the $86,168.20 delivered-sales figure from Milestone 2 would no
+          longer reconcile.
+        data_tests:
+          - unique
+          - not_null
+      - name: date_key
+        description: >
+          FK to dim_date. NOT NULL plus relationships because the monthly trend
+          query inner-joins dim_date: an order whose date fell outside the
+          generated calendar would silently disappear from every trend report.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_key
+        description: >
+          FK to the customer version valid on the order date (point-in-time
+          join). NULL would mean the SCD2 effective/expiration ranges have a gap,
+          so the order belongs to no version of the customer and drops out of
+          regional and loyalty-tier reports. The relationships test proves every
+          key points at a real dim_customer row.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: restaurant_key
+        description: >
+          FK to dim_restaurant. Restaurant sales (Milestone 2 Query 1) inner-join
+          on this key, so an orphan would remove that line's revenue from the
+          ranking without any error.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_key
+      - name: menu_item_key
+        description: FK to dim_menu_item. Category mix and item popularity inner-join on this key, so an orphan would silently drop that line's units and sales from the category totals.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_menu_item')
+                field: menu_item_key
+      - name: driver_key
+        description: FK to dim_driver. Driver workload counts (Milestone 2 Query 7) inner-join on this key, so an orphan would undercount that driver's deliveries without any error.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_key
+      - name: order_profile_key
+        description: >
+          FK to the junk dimension. It is also the source of is_reportable_sale,
+          so a missing key would make that flag NULL and the line would vanish
+          from every "WHERE is_reportable_sale" query.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_order_profile')
+                field: order_profile_key
+      - name: is_reportable_sale
+        description: >
+          TRUE when the order was delivered and the line is not a quantity = 99
+          outlier. It replaces the three filters every Milestone 2 query
+          repeated, so it must never be NULL.
+        data_tests:
+          - not_null
+
+  - name: fct_orders
+    description: >
+      Companion fact table. Grain: one row per order (2,600 rows). Holds tip
+      and order-level counts that cannot sit on the line fact without repeating.
+    columns:
+      - name: order_id
+        description: >
+          Primary key and degenerate dimension. Unique because SUM(tip_amount)
+          over this table is the official tip figure ($5,803.00 for delivered
+          orders); one duplicate order would add its tip twice.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_key
+        description: FK to the point-in-time customer version. A NULL or orphan would drop the order from Query 3's days-between-orders calculation and remove its tip from tier-level tip totals.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+
+  # ----------------------------------------------------------- DIMENSIONS
+  - name: dim_customer
+    description: >
+      SCD Type 2 customer dimension (one row per customer version), built from
+      snap_customers. City and state are flattened in from Milestone 1's
+      locations_3nf.
+    columns:
+      - name: customer_key
+        description: >
+          Surrogate primary key, one per customer version. Must be unique:
+          duplicates would cause fan-out when fct_order_lines joins to this
+          dimension, so a customer's lines would be counted once per duplicate
+          and Austin's 19.3% share of sales would be overstated.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: Natural key from the source system; repeats across versions by design.
+        data_tests:
+          - not_null
+      - name: is_current
+        description: >
+          SCD flag: 'Y' on the open version, 'N' on closed ones. Analysts filter
+          is_current = 'Y' to get today's customer list; any other value (or
+          NULL) would make that filter drop customers.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Y', 'N']
+      - name: loyalty_tier
+        description: Type 2 attribute; must stay within the three tiers so tier history is not split by spelling.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+
+  - name: dim_restaurant
+    description: Type 1 restaurant dimension (42 rows) with the brand -> location hierarchy flattened.
+    columns:
+      - name: restaurant_key
+        description: >
+          Surrogate primary key. Unique so that each order line joins to exactly
+          one restaurant; a duplicate would double that restaurant's sales.
+        data_tests:
+          - unique
+          - not_null
+      - name: brand_name
+        description: >
+          Brand derived from the listing name ("Leafy Co #5" -> "Leafy Co").
+          NOT NULL because brand-level questions (Milestone 2 noticed Leafy Co
+          and Bangkok Bites performing well across locations) group on it.
+        data_tests:
+          - not_null
+
+  - name: dim_menu_item
+    description: Type 1 menu item dimension (150 rows).
+    columns:
+      - name: menu_item_key
+        description: Surrogate primary key; unique to prevent fan-out of item quantities.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_driver
+    description: Type 1 driver dimension (30 rows).
+    columns:
+      - name: driver_key
+        description: Surrogate primary key; unique to prevent fan-out of driver delivery counts.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_date
+    description: Calendar dimension, one row per day for 2024 and 2025 (731 rows).
+    columns:
+      - name: date_key
+        description: >
+          Smart integer key (YYYYMMDD). Unique because two rows for one day would
+          double every sale on that day in monthly totals.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_order_profile
+    description: Junk dimension of payment method x order status (6 rows).
+    columns:
+      - name: order_profile_key
+        description: Surrogate primary key; unique so each fact row maps to exactly one payment/status combination.
+        data_tests:
+          - unique
+          - not_null

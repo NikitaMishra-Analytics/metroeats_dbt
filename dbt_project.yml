@@ -1,0 +1,33 @@
+# ============================================================================
+# MetroEats dbt project - ALY 6600 Final Project Milestone 3
+# Raw MetroEats export (BigQuery: aly6600-509804.final_project) -> star schema
+# Layers: staging (views) -> intermediate (views) -> marts (tables)
+# ============================================================================
+name: 'metroeats'
+version: '1.0.0'
+config-version: 2
+
+profile: 'metroeats'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  metroeats:
+    staging:                # Layer 1: clean raw sources (views)
+      +materialized: view
+      +schema: staging
+    intermediate:           # Layer 2: reshape staging (views)
+      +materialized: view
+      +schema: intermediate
+    marts:                  # Layer 3: star schema dims and facts (tables)
+      +materialized: table
+      +schema: marts

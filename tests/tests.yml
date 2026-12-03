@@ -1,0 +1,47 @@
+version: 2
+
+# Annotations for the five custom (singular) SQL tests in this folder.
+# Each one passes when its query returns zero rows.
+
+data_tests:
+  - name: assert_fact_reconciles_to_staging
+    description: >
+      Compares the row count and gross sales of fct_order_lines with
+      stg_order_lines. The fact joins six dimensions, one through a
+      point-in-time date range, so a broken join could add rows (fan-out) or
+      lose them (orphans) while every key test still passed. Either failure
+      would move the $86,168.20 delivered gross sales away from the Milestone 2
+      figure and misstate every revenue report built on the fact.
+
+  - name: assert_line_amounts_are_valid
+    description: >
+      Fails on a zero or negative quantity or price, a discount larger than its
+      line, or a gross_line_amount that disagrees with the source line_total.
+      gross_line_amount and net_line_amount feed every revenue figure, so any
+      of these errors would distort restaurant rankings and the monthly trend
+      without raising an error.
+
+  - name: assert_one_current_version_per_customer
+    description: >
+      SCD Type 2 integrity for dim_customer: exactly one current version per
+      customer and no overlapping date ranges. Two open or overlapping
+      versions would let the point-in-time join match one order line to two
+      customer rows, double that customer's sales and overstate the regional
+      and loyalty-tier totals (for example Austin's 19.3% share).
+
+  - name: assert_order_attributes_consistent
+    description: >
+      Confirms that customer, restaurant, driver, payment method, status,
+      order time and tip never differ between lines of the same order.
+      int_orders takes these values from any one line with ANY_VALUE, so a
+      difference would make fct_orders attribute an order, and its tip, to
+      the wrong customer, restaurant or driver.
+
+  - name: assert_tips_counted_once
+    description: >
+      Recomputes the tip total for all orders from exactly one line per order
+      in staging and compares it with fct_orders. It has no status filter on
+      purpose, so the order grain is checked for every order. A failure would
+      mean tips are being repeated per line again, the double-count that
+      Milestone 2 exposed ($11,160.50 instead of $5,803.00 for delivered
+      orders), which would overstate tips by driver and by loyalty tier.

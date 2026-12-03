@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: int_orders
+    description: >
+      One row per order (2,600 rows). Rolls order lines back up so order-level
+      measures, above all tip, are counted once.
+    columns:
+      - name: order_id
+        description: >
+          Must be unique: this model exists to restore the order grain. A
+          duplicate order_id would mean the GROUP BY failed and the tip for that
+          order would be counted twice, exactly the double-count Milestone 2
+          exposed on the flat table.
+        data_tests:
+          - unique
+          - not_null

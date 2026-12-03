@@ -1,0 +1,123 @@
+version: 2
+
+# Annotated tests for the staging layer. Each description explains why the
+# test matters for the MetroEats data specifically.
+
+models:
+  - name: stg_order_lines
+    description: >
+      One row per order line item from fp_orders, de-duplicated (5,011 -> 5,009
+      rows), type-cast and with status and payment casing standardized.
+    columns:
+      - name: order_id
+        description: >
+          Order identifier. NOT NULL because every line must belong to an order:
+          a line without one could never be rolled up into int_orders, so its
+          sales would appear in fct_order_lines but its order would be missing
+          from fct_orders, and the two facts would stop reconciling.
+        data_tests:
+          - not_null
+      - name: order_status
+        description: >
+          Lower-cased status. Milestone 1 found five stored values ('delivered',
+          'Delivered', 'DELIVERED', 'cancelled', 'Cancelled') for two real
+          statuses. accepted_values proves the LOWER(TRIM()) fix worked; a sixth
+          value (for example a new 'refunded' status) would silently fall out of
+          every "delivered only" revenue figure, so the build should stop instead.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+      - name: payment_method
+        description: >
+          Lower-cased payment method. 'PayPal' and 'paypal' were counted as two
+          methods before cleaning; this test guarantees exactly three values so
+          the junk dimension dim_order_profile (3 x 2 = 6 rows) stays complete
+          and every fact row finds its order_profile_key.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['paypal', 'card', 'apple_pay']
+      - name: quantity
+        description: >
+          Units on the line. NOT NULL because gross_line_amount = unit_price *
+          quantity; a NULL quantity would produce a NULL amount that SUM() skips,
+          quietly understating revenue instead of failing.
+        data_tests:
+          - not_null
+
+  - name: stg_customers
+    description: One row per customer from the clean customer master (200 rows).
+    columns:
+      - name: customer_id
+        description: >
+          Natural key of the customer and the unique_key of snap_customers. It
+          must be unique: if a customer appeared twice, the check-strategy
+          snapshot could not decide which row is the current one and would open
+          false Type 2 versions on every run.
+        data_tests:
+          - unique
+          - not_null
+      - name: loyalty_tier
+        description: >
+          Bronze, Silver or Gold. This is a Type 2 attribute, so a stray casing
+          variant ('gold' versus 'Gold') would look like a tier change to the
+          snapshot and create a fake new customer version.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+
+  - name: stg_restaurants
+    description: One row per restaurant listing (42 rows), with casing repaired.
+    columns:
+      - name: restaurant_id
+        description: >
+          Natural key of dim_restaurant. Must be unique, otherwise the join in
+          fct_order_lines would match two restaurant rows and duplicate every
+          order line for that restaurant (fan-out), inflating its sales.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_menu_items
+    description: One row per menu item (150 rows).
+    columns:
+      - name: item_id
+        description: >
+          Natural key of dim_menu_item. Must be unique for the same fan-out
+          reason as restaurant_id: a duplicated item would double the quantity
+          and sales of every line that sold it, which would distort the
+          Milestone 2 "most popular items" ranking.
+        data_tests:
+          - unique
+          - not_null
+      - name: item_category
+        description: >
+          The fp_orders copy of this column had 15 casing variants of five
+          categories. The menu master must hold exactly the five clean values,
+          or category totals would split across spellings.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Appetizer', 'Entree', 'Side', 'Dessert', 'Drink']
+
+  - name: stg_drivers
+    description: One row per driver (30 rows).
+    columns:
+      - name: driver_id
+        description: Natural key of dim_driver; unique to prevent fan-out of driver workload counts.
+        data_tests:
+          - unique
+          - not_null
+      - name: driver_status
+        description: >
+          Active or Inactive. Milestone 2 Query 7 showed several of the busiest
+          drivers marked Inactive, so reports filter on this value; an unexpected
+          value would drop drivers from both groups.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Active', 'Inactive']

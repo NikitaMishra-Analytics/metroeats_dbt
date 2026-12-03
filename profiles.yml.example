@@ -1,0 +1,15 @@
+# Copy this block into ~/.dbt/profiles.yml (Windows: C:\Users\<you>\.dbt\profiles.yml)
+# dbt creates these datasets from the base dataset name below:
+#   metroeats_staging, metroeats_intermediate, metroeats_marts
+# and the snapshot writes to metroeats_snapshots.
+metroeats:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth                      # run: gcloud auth application-default login
+      project: aly6600-509804
+      dataset: metroeats                 # base name for the datasets dbt creates
+      location: US                       # must match the location of your final_project dataset
+      threads: 4
+      job_execution_timeout_seconds: 300
