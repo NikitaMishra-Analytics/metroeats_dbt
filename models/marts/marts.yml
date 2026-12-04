@@ -10,6 +10,17 @@ models:
       Primary fact table. Grain: one row per order line item (5,009 rows).
       order_id and order_line_number are degenerate dimensions.
     columns:
+      - name: order_id
+        description: >
+          Degenerate dimension shared with fct_orders. Every line must belong to an
+          order in fct_orders; an orphan line would count in line-level sales but have
+          no tip or order count, so the two facts would stop drilling across cleanly.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
       - name: order_line_key
         description: >
           Surrogate primary key of the fact. Unique and not null: if a line were
@@ -111,6 +122,48 @@ models:
               arguments:
                 to: ref('dim_customer')
                 field: customer_key
+      - name: date_key
+        description: >
+          FK to dim_date. Query 3 inner-joins dim_date to get each order date, so a
+          NULL or orphan key would drop the order from the days-between-orders gaps
+          and shift every tier's average.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: order_profile_key
+        description: >
+          FK to the junk dimension. The official delivered-tip figure ($5,803.00,
+          query D2) inner-joins dim_order_profile and filters is_delivered, so a
+          NULL or orphan key would silently remove that order's tip from the total.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_order_profile')
+                field: order_profile_key
+      - name: restaurant_key
+        description: >
+          FK to dim_restaurant. Tip-by-restaurant analysis would lose the order's tip
+          if the key were NULL or pointed at no restaurant.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_key
+      - name: driver_key
+        description: >
+          FK to dim_driver. Tips are a driver's earnings, so a NULL or orphan key would
+          understate that driver's tips in any driver-level report.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_key
 
   # ----------------------------------------------------------- DIMENSIONS
   - name: dim_customer

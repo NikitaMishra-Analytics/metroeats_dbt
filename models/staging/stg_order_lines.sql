@@ -1,8 +1,10 @@
 -- ============================================================================
 -- stg_order_lines
 -- Grain: one row per order line item (5,009 rows after de-duplication).
--- Cleans, renames and type-casts the raw fp_orders export. Business logic
--- (keys, flags used for reporting) is added downstream in the marts.
+-- Cleans, renames and type-casts the raw fp_orders export. It also assigns
+-- order_line_number and is_quantity_outlier, because both int_orders and
+-- fct_order_lines need them; reporting flags such as is_reportable_sale are
+-- added in the marts.
 -- ============================================================================
 
 WITH source AS (
