@@ -123,8 +123,7 @@ The model was designed with Kimball's four-step method.
 
 **ERD:**
 
-> **[Placeholder: Star schema ERD.]** Add the dbdiagram.io export (`Mishra_ProjectMilestone3_ERD.png`) to `docs/images/` and link it here. The `.dbml` source is in `docs/`.
-
+![Star schema ERD](docs/images/Mishra_ProjectMilestone3_ERD.png)
 ---
 
 ## 4. Slowly changing dimension decisions
@@ -182,7 +181,7 @@ Staging models use `{{ source() }}` and every downstream model uses `{{ ref() }}
 
 ### 5.3 DAG
 
-> **[Placeholder: dbt lineage graph.]** Add the `dbt docs` lineage screenshot (`Mishra_ProjectMilestone3_DAG.png`) to `docs/images/` and link it here.
+![dbt lineage graph (DAG)](docs/images/Mishra_ProjectMilestone3_DAG.png)
 
 To view the live, interactive DAG:
 
@@ -438,7 +437,7 @@ metroeats_dbt/
 │   └── assert_*.sql             # 5 custom business-rule tests
 ├── dashboard/
 │   └── MetroEats_Dashboard.pbix  # Power BI dashboard (2 pages) on metroeats_marts
-└── docs/                        # ERD (.dbml + image), DAG image, dashboard screenshots
+└── docs/                        # ERD, DAG and dashboard screenshots
 ```
 
 ---
