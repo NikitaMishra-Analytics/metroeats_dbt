@@ -262,11 +262,7 @@ One page, **MetroEats Marketplace Overview**, with a filter panel on the left.
 
 **Highlighted insight:** Austin drives the most revenue and Salads lead all cuisines; sales peak in March and August 2024. MetroEats should focus marketing and restaurant partnerships on Austin and on Salads, and plan driver capacity for the March and August peaks.
 
-> **[Placeholder: Screenshot – Dashboard, all filters set to All]**
-
-> **[Placeholder: Screenshot – Dashboard with the Cuisine filter set to Salads]**
-
-> **[Placeholder: Screenshot – Power BI Model view with the 11 relationships]**
+![MetroEats dashboard](docs/images/dashboard_overview.png)
 
 A PDF export of the dashboard is in `docs/images/MetroEats_Dashboard.pdf`.
 ### Measure rules
