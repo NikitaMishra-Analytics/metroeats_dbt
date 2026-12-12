@@ -124,6 +124,7 @@ The model was designed with Kimball's four-step method.
 **ERD:**
 
 ![Star schema ERD](docs/images/Mishra_ProjectMilestone3_ERD.png)
+
 ---
 
 ## 4. Slowly changing dimension decisions
@@ -227,7 +228,7 @@ There are 70 tests in total. Every tested column has a description in `staging.y
 
 ### Semantic model
 
-- **11 single-direction, many-to-one relationships:** `fct_order_lines` to all 6 dimensions, and `fct_orders` to every dimension except `dim_menu_item`. The two facts are **not** related to each other. They share conformed dimensions, so one filter on cuisine, tier or date filters both (drill-across).
+- **11 single-direction, many-to-one relationships:** `fct_order_lines` to all 6 dimensions, and `fct_orders` to every dimension except `dim_menu_item`. The two facts are **not** related to each other. They share conformed dimensions, so one filter on cuisine, tier or quarter filters both (drill-across).
 - **Measures** live in a `_Measures` table, written in DAX:
 
 | Measure | Definition | Value (all data) |
@@ -245,35 +246,29 @@ There are 70 tests in total. Every tested column has a description in `staging.y
 
 The KPI values match the Milestone 3 verification query (Section 9, Step 6) to the cent.
 
-### Pages and views
+### Page layout
 
-**Page 1 – Overview**
+One page, **MetroEats Marketplace Overview**, with a filter panel on the left.
 
 | View | Business question | Visual | Fields |
 |---|---|---|---|
 | KPI cards | How is the marketplace performing overall? | 5 cards | Net Sales, Delivered Orders, Avg Basket, Delivered Tips, Cancellation Rate |
-| Monthly Net Sales Trend | Is demand growing, falling or stable? | Line chart | X: `dim_date[year_month]`; Y: Net Sales, Net Sales 3M Avg; visual filter: Jan 2024 to Jan 2025 |
-| Net Sales by Customer City | Which customer cities drive revenue? | Bar chart | Y: `dim_customer[city]`; X: Net Sales; tooltip: Net Sales per Customer |
-
-**Page 2 – Restaurants & Loyalty**
-
-| View | Business question | Visual | Fields |
-|---|---|---|---|
-| Net Sales by Cuisine | Which cuisines bring in the most sales? | Treemap | Category: `dim_restaurant[cuisine]`; Values: Net Sales |
-| Loyalty Tier Behaviour | Do higher loyalty tiers order more often or spend more? | Two column charts | X: `dim_customer[loyalty_tier]`; Y: Avg Days Between Orders / Net Sales per Customer |
+| View 1 | Is demand growing, falling or stable? | Line chart | X: `dim_date[year_month]`; Y: Net Sales, Net Sales 3M Avg; visual filter: Jan 2024 to Jan 2025 |
+| View 2 | Which customer cities drive revenue? | Bar chart | Y: `dim_customer[city]`; X: Net Sales; top city highlighted |
+| View 3 | Which cuisines and restaurants sell the most? | Treemap | Category: `dim_restaurant[cuisine]`; Details: `dim_restaurant[restaurant_name]`; Values: Net Sales |
 | Key insight | What should MetroEats act on? | Text box | — |
 
-**Interactive filters:** a filter panel on the left of both pages with slicers on `dim_restaurant[cuisine]`, `dim_customer[loyalty_tier]` and `dim_date[quarter_name]`, synced across the two pages. Selecting a cuisine bar or treemap box also cross-filters the other visuals on the page.
+**Interactive filters:** a filter panel on the left with dropdown slicers on `dim_restaurant[cuisine]`, `dim_customer[loyalty_tier]` and `dim_date[quarter_name]`. Each slicer filters every card and chart. Because both fact tables share the conformed dimensions, a cuisine filter also changes Delivered Tips from `fct_orders` (drill-across). Clicking a bar or treemap box cross-filters the other visuals.
 
-**Highlighted insight:** Gold customers wait the longest between orders (32.8 days against 30.1 for Bronze), and net sales per customer is nearly flat across tiers. Loyalty tier does not track engagement, so MetroEats should review its tier criteria.
+**Highlighted insight:** Austin drives the most revenue and Salads lead all cuisines; sales peak in March and August 2024. MetroEats should focus marketing and restaurant partnerships on Austin and on Salads, and plan driver capacity for the March and August peaks.
 
-> **[Placeholder: Screenshot – Page 1, Overview]**
+> **[Placeholder: Screenshot – Dashboard, all filters set to All]**
 
-> **[Placeholder: Screenshot – Page 2, Restaurants & Loyalty]**
-
-> **[Placeholder: Screenshot – a page with a cuisine or tier filter applied]**
+> **[Placeholder: Screenshot – Dashboard with the Cuisine filter set to Salads]**
 
 > **[Placeholder: Screenshot – Power BI Model view with the 11 relationships]**
+
+A PDF export of the dashboard is in `docs/MetroEats_Dashboard.pdf`.
 
 ### Measure rules
 
@@ -436,8 +431,10 @@ metroeats_dbt/
 │   ├── tests.yml                # annotations for custom tests
 │   └── assert_*.sql             # 5 custom business-rule tests
 ├── dashboard/
-│   └── MetroEats_Dashboard.pbix  # Power BI dashboard (2 pages) on metroeats_marts
-└── docs/                        # ERD, DAG and dashboard screenshots
+│   └── MetroEats_Dashboard.pbix  # Power BI dashboard (1 page) on metroeats_marts
+└── docs/
+    ├── MetroEats_Dashboard.pdf  # PDF export of the dashboard
+    └── images/                  # ERD, DAG and dashboard screenshots
 ```
 
 ---
@@ -449,7 +446,7 @@ metroeats_dbt/
 | 1 | Profiling + 3NF normalization | 7 tables. Found duplicates, the quantity = 99 outliers, casing issues and customer 5's two cities. |
 | 2 | Analytical SQL + 3NF vs flat comparison | 9 queries; exposed the tip double-count ($11,160.50 vs $5,803.00) and that loyalty tier doesn't track spending |
 | 3 | Star schema + dbt + window functions | This pipeline; 70 passing tests; reproduces Milestone 2 totals with one filter |
-| 4 | Dashboard + documentation + defense | Two-page Power BI dashboard on the marts (Section 7); this README |
+| 4 | Dashboard + documentation + defense | One-page Power BI dashboard on the marts (Section 7); this README |
 
 ## References
 
