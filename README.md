@@ -268,8 +268,7 @@ One page, **MetroEats Marketplace Overview**, with a filter panel on the left.
 
 > **[Placeholder: Screenshot – Power BI Model view with the 11 relationships]**
 
-A PDF export of the dashboard is in `docs/MetroEats_Dashboard.pdf`.
-
+A PDF export of the dashboard is in `docs/images/MetroEats_Dashboard.pdf`.
 ### Measure rules
 
 - Sales measures use only reportable lines (`is_reportable_sale = TRUE`): delivered orders with quantity ≠ 99.
@@ -433,8 +432,7 @@ metroeats_dbt/
 ├── dashboard/
 │   └── MetroEats_Dashboard.pbix  # Power BI dashboard (1 page) on metroeats_marts
 └── docs/
-    ├── MetroEats_Dashboard.pdf  # PDF export of the dashboard
-    └── images/                  # ERD, DAG and dashboard screenshots
+    └── images/                  # ERD, DAG, dashboard screenshots and PDF 
 ```
 
 ---
