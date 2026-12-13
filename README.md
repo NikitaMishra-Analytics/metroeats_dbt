@@ -133,7 +133,7 @@ The model was designed with Kimball's four-step method.
 |---|---|---|---|
 | `dim_customer` | `customer_id` | 0 | Natural key, identifies the customer across every version |
 | `dim_customer` | `first_name`, `last_name`, `email`, `phone` | 1 | Corrections overwrite; no revenue analysis depends on an old spelling or email |
-| `dim_customer` | **`zip`, `city`, `state`** | **2** | If a customer moves, past orders must stay credited to the old city. Otherwise regional shares, such as Austin's 19.3% of sales, would be rewritten on every move. |
+| `dim_customer` | **`zip`, `city`, `state`** | **2** | If a customer moves, past orders must stay credited to the old city. Otherwise regional shares, such as Austin's 19.4% of sales, would be rewritten on every move. |
 | `dim_customer` | **`loyalty_tier`** | **2** | Tier history is what allows a before/after comparison when a customer is upgraded. Tier does not track spending today, so measuring the effect of upgrades matters. |
 | `dim_customer` | `signup_date` | 0 | Immutable. Kept as recorded even though it is unreliable (issue 9). |
 | `dim_restaurant` | all descriptive attributes | 1 | A relocation appears in the source as a new listing with a new `restaurant_id`, so changes on an existing listing are corrections |
@@ -260,7 +260,7 @@ One page, **MetroEats Marketplace Overview**, with a filter panel on the left.
 
 **Interactive filters:** a filter panel on the left with dropdown slicers on `dim_restaurant[cuisine]`, `dim_customer[loyalty_tier]` and `dim_date[quarter_name]`. Each slicer filters every card and chart. Because both fact tables share the conformed dimensions, a cuisine filter also changes Delivered Tips from `fct_orders` (drill-across). Clicking a bar or treemap box cross-filters the other visuals.
 
-**Highlighted insight:** Austin drives the most revenue and Salads lead all cuisines; sales peak in March and August 2024. MetroEats should focus marketing and restaurant partnerships on Austin and on Salads, and plan driver capacity for the March and August peaks.
+**Highlighted insight:** Austin brings in the most sales (19.4%) because it has the most customers (40 of 200), but each Austin customer spends less than average ($396 vs $409). Seattle ($465) and Miami ($460) customers spend the most each. August is the busiest month for orders (192). MetroEats should grow its customer base in high-spending cities such as Seattle and Miami, and work to raise spend per customer in Austin.
 
 ![MetroEats dashboard](docs/images/dashboard_overview.png)
 
@@ -278,7 +278,7 @@ A PDF export of the dashboard is in `docs/images/MetroEats_Dashboard.pdf`.
 
 **Assumptions**
 
-- **Reportable sale** means a delivered order and a line where quantity ≠ 99. Cancelled orders and the 62 outlier lines stay in the facts but are filtered out of revenue.
+- **Reportable sale** means a delivered order and a line where quantity ≠ 99. Cancelled orders and the 62 outlier lines stay in the facts but are filtered out of revenue. Of the 2,303 delivered orders, 12 contain only quantity-99 lines, so 2,291 orders count as reportable.
 - **Gross sales** = `unit_price × quantity`. **Net sales** = gross − discount, with a missing discount treated as $0.
 - A missing tip is stored as NULL, not $0, and flagged with `is_tip_recorded = FALSE`. 415 of 2,303 delivered orders have no recorded tip.
 - The customer master (`fp_customers`) is the source of truth for customer attributes. Conflicting values on `fp_orders` are ignored.
