@@ -262,7 +262,7 @@ One page, **MetroEats Marketplace Overview**, with a filter panel on the left.
 
 **Highlighted insight:** Austin brings in the most sales (19.4%) because it has the most customers (40 of 200), but each Austin customer spends less than average ($396 vs $409). Seattle ($465) and Miami ($460) customers spend the most each. August is the busiest month for orders (192). MetroEats should grow its customer base in high-spending cities such as Seattle and Miami, and work to raise spend per customer in Austin.
 
-![MetroEats dashboard](docs/images/dashboard_overview.png)
+![MetroEats dashboard](docs/images/MetroEats_Dashboard.png)
 
 A PDF export of the dashboard is in `docs/images/MetroEats_Dashboard.pdf`.
 ### Measure rules
