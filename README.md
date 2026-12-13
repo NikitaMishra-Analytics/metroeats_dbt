@@ -325,7 +325,7 @@ dbt --version   # built and tested with dbt-core 1.12.7, dbt-bigquery 1.12.4 (1.
 ### Step 2: Load the raw data into BigQuery
 
 1. In the BigQuery console, create a dataset named `final_project` in location **US**.
-2. Upload each course CSV as a table. Use auto-detected schema and set header rows to skip to 1:
+2. Download the five course CSVs (`fp_orders.csv`, `fp_customers.csv`, `fp_restaurants.csv`, `fp_menu_items.csv`, `fp_drivers.csv`) from the ALY 6600 Canvas course (Final Project dataset). They are not stored in this repository because the dataset belongs to the course. Upload each CSV as a table. Use auto-detected schema and set header rows to skip to 1:
 
    | CSV | Table name |
    |---|---|
